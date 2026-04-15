@@ -1,0 +1,95 @@
+{
+    "epidermis": {
+        "concBlood":    0.0,
+        "concWater":    0.2,
+
+        "aPrime":       66.7,
+        "fracRayleigh": 0.29,
+        "bMie":         0.689,
+
+        "n":            1.33,
+        "g":            0.9
+    },
+
+    "papillaryDermis": {
+        "concBlood":    0.004,
+        "concWater":    0.65,
+
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.37,
+        "g":            0.9
+    },
+
+    "upperPlexus": {
+        "concBlood":    0.02,
+        "concWater":    0.65,
+
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "reticularDermis": {
+        "concBlood":    0.004,
+        "concWater":    0.65,
+
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "deepPlexus": {
+        "concBlood":    0.04,
+        "concWater":    0.65,
+
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "hypodermis": {
+        "concBlood":    0.03,
+        "concWater":    0.05,
+
+        "aPrime":       34.2,
+        "fracRayleigh": 0.26,
+        "bMie":         0.567,
+
+        "n":            1.44,
+        "g":            0.8
+    },
+
+    "muscle": {
+        "aPrime":       13.0,
+        "fracRayleigh": 0.0,
+        "bMie":         0.926,
+
+        "g":            0.5
+    },
+
+    "bone": {
+        "a":      38.4,
+        "b":      1.470,
+
+        "g":      0.92
+    },
+
+    "blood": {
+        "a":      38.4,
+        "b":      1.470,
+        
+        "g":      0.92
+    }
+}

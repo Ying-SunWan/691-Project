@@ -87,5 +87,5 @@ if __name__ == "__main__":
                 "g": g,
             })
 
-        with open(f'./inputs/layerParams_{wavelength}.json', 'w') as file:
-            json.dump(layers, file, indent=4)
+    with open(f'./inputs/layerParams_{wavelength}.json', 'w') as file:
+        json.dump(layers, file, indent=4)

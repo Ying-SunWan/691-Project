@@ -17,7 +17,7 @@ def makePhotonIsotropic(Rsp, x=0.0, y=0.0, z=0.0, dx=0.0, dy=0.0, dz=1.0) -> Pho
         dead = False,
         layer = 1,
         s = 0.0,
-        sLeft = 0.0,
+        s_ = 0.0,
     )
     return photon
 
@@ -45,7 +45,7 @@ def makePhotonGaussian(Rsp: float, beam_profile) -> Photon:
         dead = False,
         layer = 1,
         s = 0.0,
-        sLeft = 0.0,
+        s_ = 0.0,
     )
 
 @structref.register
@@ -54,9 +54,9 @@ class PhotonType(types.StructRef):
         return tuple((name, types.unliteral(typ)) for name, typ in fields)
 
 class Photon(structref.StructRefProxy):
-    def __new__(cls, x, y, z, dx, dy, dz, w, dead, layer, s, sLeft):
+    def __new__(cls, x, y, z, dx, dy, dz, w, dead, layer, s, s_):
         return structref.StructRefProxy.__new__(
-            cls, x, y, z, dx, dy, dz, w, dead, layer, s, sLeft
+            cls, x, y, z, dx, dy, dz, w, dead, layer, s, s_
         )
     
     @property
@@ -80,7 +80,7 @@ class Photon(structref.StructRefProxy):
     @property
     def s(self):      return PhotonGetS(self)
     @property
-    def sLeft(self):  return PhotonGetSLeft(self)
+    def s_(self):  return PhotonGetSLeft(self)
     
     @x.setter
     def x(self, val):      return PhotonSetX(self, val)
@@ -102,8 +102,8 @@ class Photon(structref.StructRefProxy):
     def layer(self, val):  return PhotonSetLayer(self, val)
     @s.setter
     def s(self, val):      return PhotonSetS(self, val)
-    @sLeft.setter
-    def sLeft(self, val):  return PhotonSetSLeft(self, val)
+    @s_.setter
+    def s_(self, val):  return PhotonSetSLeft(self, val)
 
 @njit
 def PhotonGetX(self):      return self.x
@@ -126,7 +126,7 @@ def PhotonGetLayer(self):  return self.layer
 @njit
 def PhotonGetS(self):      return self.s
 @njit
-def PhotonGetSLeft(self):  return self.sLeft
+def PhotonGetSLeft(self):  return self.s_
 
 @njit
 def PhotonSetX(self, val):      self.x = val
@@ -149,9 +149,9 @@ def PhotonSetLayer(self, val):  self.layer = val
 @njit
 def PhotonSetS(self, val):      self.s = val
 @njit
-def PhotonSetSLeft(self, val):  self.sLeft = val
+def PhotonSetSLeft(self, val):  self.s_ = val
 
 structref.define_proxy(
     Photon, PhotonType, 
-    ["x", "y", "z", "dx", "dy", "dz", "w", "dead", "layer", "s", "sLeft"]
+    ["x", "y", "z", "dx", "dy", "dz", "w", "dead", "layer", "s", "s_"]
 )

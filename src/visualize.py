@@ -3,19 +3,14 @@ import json
 import numpy as np
 import plotly.graph_objects as go
 
-
-def _safe_log10(array):
-    array = np.asarray(array, dtype=np.float64)
-    return np.where(array > 0.0, np.log10(array), np.nan)
-
-
 def visualize_A(grid, A_rz):
-    A_rz = np.asarray(A_rz, dtype=np.float64)
+    Azrm = np.asarray(A_rz, dtype=np.float64)
     if A_rz.shape != (grid.Nr, grid.Nz):
         raise ValueError(
             f"A_rz must have shape (grid.Nr, grid.Nz) = ({grid.Nr}, {grid.Nz}), got {A_rz.shape}"
         )
 
+    A_rz = A_rz.T
     Azrm = np.zeros((grid.Nz, 2 * grid.Nr - 1), dtype=np.float64)
     Azrm[:, grid.Nr - 1 :] = A_rz
     Azrm[:, : grid.Nr] = A_rz[:, ::-1]
@@ -24,11 +19,13 @@ def visualize_A(grid, A_rz):
     r[grid.Nr - 1 :] = grid.r
     r[: grid.Nr] = -grid.r[::-1]
 
+    val = np.log10(Azrm)
+
     fig = go.Figure(
         data=go.Heatmap(
             x=r,
             y=grid.z,
-            z=_safe_log10(Azrm),
+            z=val,
             colorscale='Viridis',
             colorbar=dict(title='Log10 Absorption'),
         )

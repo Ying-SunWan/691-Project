@@ -10,15 +10,8 @@ from src.propagate import propagatePacketParallel
 from src.visualize import *
 
 if __name__ == "__main__":
-    layers = [
-        Layer(1, 0, 0, 0, 0),
-        Layer(1.37, 1, 10, 0.9, 0.1),
-        Layer(1.37, 1, 10, 0.0, 0.1),
-        Layer(1.37, 2, 10, 0.7, 0.2),
-        Layer(1, 0, 0, 0, 0),
-    ]
-    layers = {
-        "num_photons": 100000,
+    params = {
+        "num_photons": 10000,
 
         "grid": {
             "Nr": 100,
@@ -34,14 +27,14 @@ if __name__ == "__main__":
             },
             {
                 "n":   1.37,
-                "mua": 1,
+                "mua": 0.1,
                 "mus": 1,
                 "g":   0.9,
                 "d":   0.1
             },
             {
                 "n":   1.37,
-                "mua": 5,
+                "mua": 0.5,
                 "mus": 1,
                 "g":   0.9,
                 "d":   0.1
@@ -58,11 +51,11 @@ if __name__ == "__main__":
             }
         ]
     }
-    layers = buildLayers(layers)
 
-    grid = Grid(50, 50, 50, 0.001, 0.001)
+    layers = buildLayers(params)
+    grid = Grid(**params['grid'])
 
-    n_photons = 1000000
+    n_photons = params['num_photons']
     n_workers = 10
 
     lock = threading.Lock()
@@ -82,5 +75,5 @@ if __name__ == "__main__":
             )
             sys.stdout.flush()
 
-    fig = visualize_A(grid, outputs.Rd_ra)
+    fig = visualize_A(grid, outputs.A_rz)
     fig.show()

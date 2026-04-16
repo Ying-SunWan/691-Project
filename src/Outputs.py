@@ -62,29 +62,27 @@ def record2dA(A_rz, photon, grid, dw):
     ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
     ir = nb.uint(min(ir, grid.Nr - 1))
     
-    A_rz[ir][iz] += dw
+    A_rz[ir, iz] += dw
 
 @njit
-def record2dRd(Rd_ra, photon, grid, refl=0.0):
+def record2dRd(Rd_ra, photon, grid):
     ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
     ir = nb.uint(min(ir, grid.Nr - 1))
 
     ia = np.arccos(-photon.dz) / grid.da
     ia = nb.uint(min(ia, grid.Na - 1))
 
-    Rd_ra[ir, ia] += photon.w * (1.0 - refl)
-    photon.w *= refl
+    Rd_ra[ir, ia] += photon.w
 
 @njit
-def record2dTt(Tt_ra, photon, grid, refl=0.0):
+def record2dTt(Tt_ra, photon, grid):
     ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
     ir = nb.uint(min(ir, grid.Nr - 1))
 
     ia = np.arccos(photon.dz) / grid.da
     ia = nb.uint(min(ia, grid.Na - 1))
 
-    Tt_ra[ir][ia] += photon.w * (1.0 - refl)
-    photon.w *= refl
+    Tt_ra[ir][ia] += photon.w 
     
 def normalizeRemittance(outputs, grid, numPhotons):
     outputs.Rd_a = outputs.Rd_ra.sum(axis=0) / (numPhotons * grid.domega)

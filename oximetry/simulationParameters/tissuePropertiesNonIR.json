@@ -1,0 +1,113 @@
+{
+    "epidermis": {
+        "concBlood":    0.0,
+        "concWater":    0.2,
+
+        "a":            68.7,
+        "b":            1.161,
+        "aPrime":       66.7,
+        "fracRayleigh": 0.29,
+        "bMie":         0.689,
+
+        "n":            1.33,
+        "g":            0.9
+    },
+
+    "papillaryDermis": {
+        "concBlood":    0.04,
+        "concWater":    0.5,
+
+        "a":            45.3,
+        "b":            1.292,
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.37,
+        "g":            0.9
+    },
+
+    "upperPlexus": {
+        "concBlood":    0.3,
+        "concWater":    0.6,
+
+        "a":            45.3,
+        "b":            1.292,
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "reticularDermis": {
+        "concBlood":    0.04,
+        "concWater":    0.7,
+
+        "a":            45.3,
+        "b":            1.292,
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "deepPlexus": {
+        "concBlood":    0.1,
+        "concWater":    0.7,
+
+        "a":            45.3,
+        "b":            1.292,
+        "aPrime":       43.6,
+        "fracRayleigh": 0.41,
+        "bMie":         0.562,
+
+        "n":            1.4,
+        "g":            0.9
+    },
+
+    "hypodermis": {
+        "concBlood":    0.03,
+        "concWater":    0.05,
+
+        "a":            35.2,
+        "b":            0.988,
+        "aPrime":       34.2,
+        "fracRayleigh": 0.26,
+        "bMie":         0.567,
+
+        "n":            1.44,
+        "g":            0.8
+    },
+
+    "muscle": {
+        "concBlood":    0.0116,
+        "concWater":    0,
+
+        "a":            13.0,
+        "b":            0.926,
+        "aPrime":       13.0,
+        "fracRayleigh": 0.0,
+        "bMie":         0.926,
+
+        "n":            1.37,
+        "g":            0.5
+    },
+
+    "bone": {
+        "concBlood":    0.0136,
+        "concWater":    0,
+
+        "a":            38.4,
+        "b":            1.47,
+        "aPrime":       38.4,
+        "fracRayleigh": 0.0,
+        "bMie":         1.47,
+
+        "n":            1.5,
+        "g":            0.92
+    }
+}

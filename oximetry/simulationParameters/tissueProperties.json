@@ -85,7 +85,7 @@
 
     "muscle": {
         "concBlood":    0.0116,
-        "concWater":    0,
+        "concWater":    0.79,
 
         "a":            13.0,
         "b":            0.926,
@@ -98,8 +98,8 @@
     },
 
     "bone": {
-        "concBlood":    0.0136,
-        "concWater":    0,
+        "concBlood":    0.03,
+        "concWater":    0.2,
 
         "a":            38.4,
         "b":            1.47,

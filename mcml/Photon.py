@@ -5,7 +5,12 @@ from numba.experimental import structref
 import numpy as np
 
 @njit
-def makePhotonIsotropic(Rsp, x=0.0, y=0.0, z=0.0, dx=0.0, dy=0.0, dz=1.0) -> Photon:
+def makePhotonIsotropic(Rsp, x=0.0, y=0.0, z=0.0, dx=0.0, dy=0.0, dz=1.0, angle=0) -> Photon:
+    if angle > 0:
+        theta = np.deg2rad(angle)
+        dx += np.sin(theta)
+        dz += np.cos(theta)
+
     photon = Photon(
         x = x,
         y = y,
@@ -25,12 +30,16 @@ def makePhotonIsotropic(Rsp, x=0.0, y=0.0, z=0.0, dx=0.0, dy=0.0, dz=1.0) -> Pho
 @njit
 def makePhotonGaussian(Rsp: float, w0: float, zFocus: float) -> Photon:
     zeta1 = np.random.random()
-    x = w0 * np.sqrt(-np.log(zeta1)) * np.cos(2 * np.pi * np.random.random())
-    y = w0 * np.sqrt(-np.log(zeta1)) * np.sin(2 * np.pi * np.random.random())
+    phi1 = 2 * np.pi * np.random.random()
+    r = w0 * np.sqrt(-np.log(zeta1))
+    x = r * np.cos(phi1)
+    y = r * np.sin(phi1)
     
     zeta2 = np.random.random()
-    xFocus = w0 * np.sqrt(-np.log(zeta2)) * np.cos(2 * np.pi * np.random.random())
-    yFocus = w0 * np.sqrt(-np.log(zeta2)) * np.sin(2 * np.pi * np.random.random())
+    phi2 = 2 * np.pi * np.random.random()
+    rFocus = w0 * np.sqrt(-np.log(zeta2))
+    xFocus = rFocus * np.cos(phi2)
+    yFocus = rFocus * np.sin(phi2)
     
     denom = np.sqrt((x - xFocus)**2 + (y - yFocus)**2 + zFocus**2)
     dx = -(x - xFocus) / denom

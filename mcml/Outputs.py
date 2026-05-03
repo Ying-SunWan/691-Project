@@ -13,6 +13,9 @@ class Output:
     Rd_ra: np.ndarray
     Tt_ra: np.ndarray
     A_rz: np.ndarray
+    Rd_raw: np.ndarray
+    Tt_raw: np.ndarray
+    A_raw: np.ndarray
 
     Rd_r: np.ndarray | None = None
     Rd_a: np.ndarray | None = None
@@ -44,6 +47,9 @@ class Output:
             A_rz = np.zeros((grid.Nr, grid.Nz)),
             Rd_ra = np.zeros((grid.Nr, grid.Na)),
             Tt_ra = np.zeros((grid.Nr, grid.Na)),
+            A_raw = np.zeros(1),
+            Rd_raw = np.zeros(1),
+            Tt_raw = np.zeros(1),
         )
 
     def __add__(self, other: 'Output'):
@@ -52,50 +58,58 @@ class Output:
         copied.Rd_ra += other.Rd_ra
         copied.A_rz += other.A_rz
         copied.Tt_ra += other.Tt_ra
+        copied.Rd_raw += other.Rd_raw
+        copied.A_raw += other.A_raw
+        copied.Tt_raw += other.Tt_raw
         return copied
 
+    def __iadd__(self, other: 'Output'):
+        assert self.Rsp == other.Rsp
+        self.Rd_ra += other.Rd_ra
+        self.A_rz += other.A_rz
+        self.Tt_ra += other.Tt_ra
+        self.Rd_raw += other.Rd_raw
+        self.A_raw += other.A_raw
+        self.Tt_raw += other.Tt_raw
+        return self
+
 @njit
-def record2dA(A_rz, photon, grid, dw):
+def record2dA(A_rz, A_raw, photon, grid, dw):
+    ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
     iz = photon.z / grid.dz
-    iz = nb.uint(min(iz, grid.Nz - 1))
-
-    ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
-    ir = nb.uint(min(ir, grid.Nr - 1))
+    A_raw[0] += dw
     
-    A_rz[ir, iz] += dw
+    if 0 <= ir < grid.Nr and 0 <= iz < grid.Nz:
+        A_rz[nb.uint(ir), nb.uint(iz)] += dw
 
 @njit
-def record2dRd(Rd_ra, photon, grid):
+def record2dRd(Rd_ra, Rd_raw, photon, grid):
     ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
-    ir = nb.uint(min(ir, grid.Nr - 1))
-
     ia = np.arccos(-photon.dz) / grid.da
-    ia = nb.uint(min(ia, grid.Na - 1))
+    Rd_raw[0] += photon.w
 
-    Rd_ra[ir, ia] += photon.w
+    if 0 <= ir < grid.Nr and 0 <= ia < grid.Na:
+        Rd_ra[nb.uint(ir), nb.uint(ia)] += photon.w
 
 @njit
-def record2dTt(Tt_ra, photon, grid):
+def record2dTt(Tt_ra, Tt_raw, photon, grid):
     ir = np.sqrt(photon.x**2 + photon.y**2) / grid.dr
-    ir = nb.uint(min(ir, grid.Nr - 1))
-
     ia = np.arccos(photon.dz) / grid.da
-    ia = nb.uint(min(ia, grid.Na - 1))
+    Tt_raw[0] += photon.w
 
-    Tt_ra[ir][ia] += photon.w 
+    if 0 <= ir < grid.Nr and 0 <= ia < grid.Na:
+        Tt_ra[nb.uint(ir)][nb.uint(ia)] += photon.w 
     
 def normalizeRemittance(outputs, grid, numPhotons):
     outputs.Rd_a = outputs.Rd_ra.sum(axis=0) / (numPhotons * grid.domega)
     outputs.Rd_r = outputs.Rd_ra.sum(axis=1) / (numPhotons * grid.darea)
-    outputs.Rd = outputs.Rd_ra.sum() / numPhotons
+    outputs.Rd = outputs.Rd_raw[0] / numPhotons
 
     outputs.Tt_a = outputs.Tt_ra.sum(axis=0) / (numPhotons * grid.domega)
     outputs.Tt_r = outputs.Tt_ra.sum(axis=1) / (numPhotons * grid.darea)
-    outputs.Tt = outputs.Tt_ra.sum() / numPhotons
+    outputs.Tt = outputs.Tt_raw[0] / numPhotons
 
-    # outputs.Rd_ra /= grid.darea[:, np.newaxis] * np.cos(grid.a) * grid.domega * numPhotons
     outputs.Rd_ra /= grid.darea[:, np.newaxis] * grid.domega * numPhotons
-    # outputs.Tt_ra /= grid.darea[:, np.newaxis] * np.cos(grid.a) * grid.domega * numPhotons
     outputs.Tt_ra /= grid.darea[:, np.newaxis] * grid.domega * numPhotons
 
 def izToLayer(iz, grid, layers) -> int:
@@ -111,23 +125,24 @@ def normalizeAbsorption(outputs, layers, grid, numPhotons):
     outputs.A_l = np.zeros(len(layers) - 2)
     for iz in grid.iz:
         outputs.A_l[izToLayer(iz, grid, layers)] += outputs.A_z[int(iz)]
-    outputs.A_l /= numPhotons
 
-    outputs.A = outputs.A_rz.sum() / numPhotons
+    outputs.A = outputs.A_raw[0] / numPhotons
 
     outputs.A_rz /= numPhotons * grid.darea[:, np.newaxis] * grid.dz
 
-# TODO: CHECK
-# def getFluence(outputs, layers, grid):
-#     mua_z = np.zeros(grid.Nz)
-#     for iz in range(grid.Nz):
-#         z = (iz + 0.5) * grid.dz
-#         for layer in layers[1:-1]:
-#             if layer.z0 <= z < layer.z1:
-#                 mua_z[iz] = layer.mua
-#                 break
-#     outputs.Frz = np.where(mua_z[np.newaxis, :] > 0, outputs.Arz / mua_z[np.newaxis, :], 0.0)
-#     outputs.Fz = np.where(mua_z > 0, outputs.Az / mua_z, 0.0)
+def getMuaZ(grid, layers) -> int:
+    muaZ = np.zeros(grid.Nz)
+    for l in layers[1:-1]:
+        z0 = nb.uint(l.z0 / grid.dz)
+        z1 = nb.uint(l.z1 / grid.dz)
+        muaZ[z0:z1] = l.mua
+    muaZ[muaZ == 0] = np.nan 
+    return muaZ
+
+def getFluence(outputs, layers, grid):
+    muaZ = getMuaZ(grid, layers)
+    outputs.F_rz = outputs.A_rz / muaZ[np.newaxis, :]
+    outputs.F_z = outputs.A_z / muaZ 
 
 def writeOut(outputs, filename):
     out = {
@@ -149,8 +164,8 @@ def writeOut(outputs, filename):
         "Rd_ra": outputs.Rd_ra.tolist(),
         "Tt_ra": outputs.Tt_ra.tolist(),
 
-        # "Frz": outputs.Frz.tolist() if outputs.Frz is not None else None,
-        # "Fz": outputs.Fz.tolist() if outputs.Fz is not None else None,
+        "F_rz": outputs.F_rz.tolist() if outputs.F_rz is not None else None,
+        "F_z": outputs.F_z.tolist() if outputs.F_z is not None else None,
     }
     json_str = json.dumps(out, indent=4)
     with open(filename, "w") as f:

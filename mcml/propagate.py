@@ -91,7 +91,7 @@ def russianRoulette(photon: Photon, m: float=10.0):
         photon.dead = True
     
     if np.random.random() <= 1 / m:
-        photon.w /= m
+        photon.w *= m
     else:
         photon.dead = True
 
@@ -116,11 +116,11 @@ def hitBoundary(photon: Photon, layer: Layer) -> bool:
 
 
 @njit
-def absorb(photon: Photon, grid: Grid, layer: Layer, A_rz: np.ndarray):
+def absorb(photon: Photon, grid: Grid, layer: Layer, A_rz: np.ndarray, A_raw: np.ndarray):
     dw = photon.w * layer.mua / layer.mut
     photon.w -= dw
 
-    record2dA(A_rz, photon, grid, dw)
+    record2dA(A_rz, A_raw, photon, grid, dw)
 
 
 @njit
@@ -172,6 +172,8 @@ def transmitReflect(
     layers: NumbaList[Layer], 
     Rd_ra: np.ndarray,
     Tt_ra: np.ndarray,
+    Rd_raw: np.ndarray,
+    Tt_raw: np.ndarray,
 ):
     dz = photon.dz
     dz1 = 0.0 
@@ -194,11 +196,11 @@ def transmitReflect(
     else:
         if nextLayer == 0:
             photon.dz = -dz1
-            record2dRd(Rd_ra, photon, grid)
+            record2dRd(Rd_ra, Rd_raw, photon, grid)
             photon.dead = True
         elif nextLayer == len(layers) - 1:
             photon.dz = dz1
-            record2dTt(Tt_ra, photon, grid)
+            record2dTt(Tt_ra, Tt_raw, photon, grid)
             photon.dead = True
         else:
             photon.layer = nextLayer
@@ -214,6 +216,8 @@ def propagateAmbient(
     layers: NumbaList[Layer],
     rd_ra: np.ndarray,
     tt_ra: np.ndarray,
+    rd_raw: np.ndarray,
+    tt_raw: np.ndarray,
 ):
     layer = layers[photon.layer]
     if photon.dz == 0.0:
@@ -221,7 +225,7 @@ def propagateAmbient(
     else:
         sampleStepAmbient(photon, layer)
         move(photon)
-        transmitReflect(photon, grid, layers, rd_ra, tt_ra)
+        transmitReflect(photon, grid, layers, rd_ra, tt_ra, rd_raw, tt_raw)
 
 
 @njit
@@ -232,16 +236,19 @@ def propagateTissue(
     a_rz: np.ndarray,
     rd_ra: np.ndarray,
     tt_ra: np.ndarray,
+    a_raw: np.ndarray,
+    rd_raw: np.ndarray,
+    tt_raw: np.ndarray,
 ):
     layer = layers[photon.layer]
     sampleStepTissue(photon, layer)
 
     if hitBoundary(photon, layer):
         move(photon)
-        transmitReflect(photon, grid, layers, rd_ra, tt_ra)
+        transmitReflect(photon, grid, layers, rd_ra, tt_ra, rd_raw, tt_raw)
     else:
         move(photon)
-        absorb(photon, grid, layer, a_rz)
+        absorb(photon, grid, layer, a_rz, a_raw)
         scatter(layer.g, photon)
 
 
@@ -253,13 +260,16 @@ def propagatePhoton(
     Arz: np.ndarray,
     Rdra: np.ndarray,
     Ttra: np.ndarray,
+    Araw: np.ndarray,
+    Rdraw: np.ndarray,
+    Ttraw: np.ndarray,
     th: float = 0.0001,
     mode: str = 'gaussian',
 ):
     if mode == 'isotropic':
         photon = makePhotonIsotropic(Rsp)
     elif mode == 'gaussian':
-        photon = makePhotonGaussian(Rsp, 0.05, 0.5)
+        photon = makePhotonGaussian(Rsp, 0.01, 0.0015)
     else:
         raise ValueError("Invalid mode for photon initialization")
     
@@ -271,9 +281,9 @@ def propagatePhoton(
             return
 
         if layer.mut == 0.0:
-            propagateAmbient(photon, grid, layers, Rdra, Ttra)
+            propagateAmbient(photon, grid, layers, Rdra, Ttra, Rdraw, Ttraw)
         else:
-            propagateTissue(photon, grid, layers, Arz, Rdra, Ttra)
+            propagateTissue(photon, grid, layers, Arz, Rdra, Ttra, Araw, Rdraw, Ttraw)
 
         if photon.w < th and not photon.dead:
             russianRoulette(photon)
@@ -296,7 +306,17 @@ def propagatePacketWorker(
         leave=False,
     ) as _bar:
         for i in range(n):
-            propagatePhoton(outputs.Rsp, grid, layers, outputs.A_rz, outputs.Rd_ra, outputs.Tt_ra)
+            propagatePhoton(
+                outputs.Rsp,
+                grid,
+                layers,
+                outputs.A_rz,
+                outputs.Rd_ra,
+                outputs.Tt_ra,
+                outputs.A_raw,
+                outputs.Rd_raw,
+                outputs.Tt_raw,
+            )
             if (i + 1) % 100 == 0:
                 with lock:
                     _bar.update(100)
@@ -324,8 +344,10 @@ def propagatePacketParallel(
     outputs = propagatePacketWorker(masterPortion, grid, layers, 0, lock)
     for f in futures:
         outputs += f.result()
+    futures.clear()
 
     normalizeRemittance(outputs, grid, numPhotons)
     normalizeAbsorption(outputs, layers, grid, numPhotons)
+    getFluence(outputs, layers, grid)
 
     return outputs

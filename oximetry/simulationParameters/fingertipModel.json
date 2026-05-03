@@ -1,0 +1,41 @@
+{
+    "epidermis_1": {
+        "d": 0.024
+    },
+    "papillaryDermis_1": {
+        "d": 0.01
+    },
+    "upperPlexus_1": {
+        "d": 0.008
+    },
+    "reticularDermis_1": {
+        "d": 0.02
+    },
+    "deepPlexus_1": {
+        "d": 0.03
+    },
+    "hypodermis_1": {
+        "d": 0.1
+    },
+    "bone": {
+        "d": 0.2
+    },
+    "hypodermis_2": {
+        "d": 0.3
+    },
+    "deepPlexus_2": {
+        "d": 0.07
+    },
+    "reticularDermis_2": {
+        "d": 0.15
+    },
+    "upperPlexus_2": {
+        "d": 0.008
+    },
+    "papillaryDermis_2": {
+        "d": 0.02
+    },
+    "epidermis_2": {
+        "d": 0.04
+    }
+}
